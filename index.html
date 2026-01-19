@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fourier Epicycles: Interactive Visualization</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000000;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            color: #fff;
+            font-weight: 300;
+            letter-spacing: 1px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            color: #cccccc;
+            font-weight: 300;
+        }
+
+        .formula-box {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 40px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .formula-box h3 {
+            font-size: 0.9em;
+            color: #ffffff;
+            margin-bottom: 12px;
+            font-weight: 400;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .formula {
+            font-size: 1.8em;
+            color: #ffffff;
+            font-family: 'Courier New', monospace;
+            margin: 15px 0;
+            line-height: 1.6;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .visualization-section {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .visualization-section h2 {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            color: #fff;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 500px;
+            background: #000000;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            display: block;
+        }
+
+        .controls-section {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .controls-section h2 {
+            font-size: 1.2em;
+            margin-bottom: 25px;
+            color: #fff;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .control-group:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .control-label span {
+            font-size: 0.95em;
+            color: #ffffff;
+            font-weight: 500;
+        }
+
+        .control-value {
+            font-family: 'Courier New', monospace;
+            color: #ffffff;
+            font-size: 1em;
+            min-width: 60px;
+            text-align: right;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+        }
+
+        .info-section {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            margin-top: 30px;
+        }
+
+        .info-section h2 {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            color: #fff;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+        }
+
+        .info-text {
+            color: #e0e0e0;
+            line-height: 1.8;
+            font-size: 0.95em;
+        }
+
+        .info-text p {
+            margin-bottom: 15px;
+        }
+
+        .param-description {
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 3px solid rgba(255, 255, 255, 0.3);
+            padding: 12px 15px;
+            margin-bottom: 15px;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+
+        .param-description strong {
+            color: #ffffff;
+        }
+
+        .reset-btn {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .reset-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Fourier Epicycles</h1>
+            <p>Understanding how rotating vectors create complex shapes</p>
+        </div>
+
+        <div class="formula-box">
+            <h3>The Formula</h3>
+            <div class="formula">z(t) = r<sub>1</sub> · e^(iω<sub>1</sub>t) + r<sub>2</sub> · e^(iω<sub>2</sub>t)</div>
+            <p style="color: #ffffff; font-size: 0.9em; margin-top: 15px;">
+                Two rotating hands in the complex plane, where each rotates at a different speed and radius
+            </p>
+        </div>
+
+        <div class="main-content">
+            <div class="visualization-section">
+                <h2>Live Visualization</h2>
+                <canvas id="mathCanvas"></canvas>
+            </div>
+
+            <div class="controls-section">
+                <h2>Interactive Controls</h2>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Scale (Zoom)</span>
+                        <div class="control-value" id="scaleValue">150</div>
+                    </div>
+                    <input type="range" id="scaleSlider" min="50" max="300" value="150" step="5">
+                    <div class="param-description">
+                        Controls the <strong>pixel size</strong> of the visualization. Higher values = larger drawing.
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Animation Speed</span>
+                        <div class="control-value" id="speedValue">0.02</div>
+                    </div>
+                    <input type="range" id="speedSlider" min="0.01" max="0.15" value="0.02" step="0.01">
+                    <div class="param-description">
+                        The <strong>increment of t</strong> per frame. Higher = faster animation.
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Hand 1 Radius (r<sub>1</sub> )</span>
+                        <div class="control-value" id="r1Value">0.50</div>
+                    </div>
+                    <input type="range" id="r1Slider" min="0" max="1" value="0.5" step="0.05">
+                    <div class="param-description">
+                        Size of the <strong>first rotating hand</strong>. Larger = bigger contribution to the shape.
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Hand 2 Radius (r<sub>2</sub>)</span>
+                        <div class="control-value" id="r2Value">0.60</div>
+                    </div>
+                    <input type="range" id="r2Slider" min="0" max="1" value="0.6" step="0.05">
+                    <div class="param-description">
+                        Size of the <strong>second rotating hand</strong>. Larger = bigger contribution to the shape.
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Hand 1 Speed (ω<sub>1</sub>)</span>
+                        <div class="control-value" id="w1Value">1.00</div>
+                    </div>
+                    <input type="range" id="w1Slider" min="-10" max="10" value="1" step="0.5">
+                    <div class="param-description">
+                        Angular velocity of hand 1. Negative = counterclockwise, positive = clockwise.
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Hand 2 Speed (ω<sub>2</sub>)</span>
+                        <div class="control-value" id="w2Value">-6.00</div>
+                    </div>
+                    <input type="range" id="w2Slider" min="-10" max="10" value="-6" step="0.5">
+                    <div class="param-description">
+                        Angular velocity of hand 2. Different speeds create intricate patterns.
+                    </div>
+                </div>
+
+                <button class="reset-btn" id="resetBtn">Reset to Defaults</button>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <h2>How It Works</h2>
+            <div class="info-text">
+                <p>
+                    <strong>The Fundamental Principle:</strong> This visualization demonstrates how any periodic curve can be 
+                    constructed by combining rotating vectors in the complex plane. This is a visual representation of the 
+                    Fourier series, one of the most powerful concepts in mathematics and signal processing.
+                </p>
+
+                <p>
+                    <strong>The Mathematical Foundation:</strong>
+                </p>
+                <div class="param-description">
+                    The complete formula is: <strong>z(t) = r<sub>1</sub>e^(iω<sub>1</sub> t) + r<sub>2</sub>e^(iω<sub>2</sub>t)</strong><br>
+                    Where: e^(iθ) = cos(θ) + i·sin(θ) (Euler's Formula)
+                </div>
+
+                <p>
+                    Breaking this down:
+                </p>
+                <ul style="margin-left: 20px; line-height: 2;">
+                    <li><strong>r<sub>1</sub>, r<sub>2</sub>:</strong> The amplitudes (radii) of each rotating vector</li>
+                    <li><strong>ω<sub>1</sub>, ω<sub>2</sub>:</strong> The angular frequencies,how fast each hand rotates (in radians per unit time)</li>
+                    <li><strong>e^(iωt):</strong> The rotation operator it keeps the vector spinning at constant speed</li>
+                    <li><strong>t:</strong> Time parameter that continuously advances</li>
+                </ul>
+
+                <p style="margin-top: 20px;">
+                    <strong>How Parameters Affect the Motion:</strong>
+                </p>
+                <ul style="margin-left: 20px; line-height: 2;">
+                    <li><strong>Scale:</strong> Purely visual multiplies by pixels per unit. No effect on the mathematics.</li>
+                    <li><strong>Speed (Δt):</strong> Controls how much t increments each frame. Faster speeds = more rapid rotation.</li>
+                    <li><strong>r<sub>1</sub> & r<sub>2</sub>:</strong> Determine the size of each circular motion. Larger radius = bigger oscillation.</li>
+                    <li><strong>ω<sub>1</sub> & ω<sub>2</sub>:</strong> The ratio ω<sub>1</sub>:ω<sub>2</sub> determines the symmetry. Integer ratios create closed paths.</li>
+                </ul>
+
+                <p style="margin-top: 20px;">
+                    <strong>Why This Matters:</strong> The Fourier principle states that ANY continuous periodic function can be 
+                    represented as a sum of sines and cosines (or equivalently, rotating vectors). This is why Fourier analysis 
+                    appears everywhere: in audio processing, image compression, solving differential equations, and quantum mechanics.
+                </p>
+
+                <p style="margin-top: 20px;">
+                    <strong>Experimentation Ideas:</strong>
+                </p>
+                <ul style="margin-left: 20px; line-height: 2;">
+                    <li>Set ω<sub>1</sub> = 1 and ω<sub>2</sub> = 5 for a five-pointed star pattern</li>
+                    <li>Try ω<sub>1</sub> = 3 and ω<sub>2</sub> = -2 for a rose curve</li>
+                    <li>Equal but opposite speeds (ω<sub>2</sub> = -ω<sub>1</sub>) create interesting reflective patterns</li>
+                    <li>Small r<sub>2</sub> with large ω₂ creates fine details layered on top of large circles</li>
+                    <li>Adjust speed slowly while watching to understand how frequency affects the curve</li>
+                </ul>
+
+                <p style="margin-top: 20px; color: #ffffff; background: rgba(255, 255, 255, 0.05); padding: 15px; border-radius: 4px;">
+                    <strong>Deep Insight:</strong> Every smooth closed curve you see here could have been drawn by the right combination of 
+                    circular motions. This isn't just visualization it's a fundamental truth about how waves, vibrations, and oscillations 
+                    combine to create complex structures in our universe. We can keep adding terms to the end of the formula like<strong> + r<sub>3</sub>e^(iω<sub>3</sub>t)+...+ r<sub>n</sub>e^(iω<sub>n</sub>t)</strong> to get more hands of drawing or rotating vectors. If sufficient number of of these vectors are added they can draw our faces,signatures and everything. Hope you enjoyed reading this and was somewhat insightful to you. Thanks ~BareWolf.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('mathCanvas');
+        const ctx = canvas.getContext('2d');
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width - 40;
+            canvas.height = 500;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        let params = {
+            scale: 150,
+            speed: 0.02,
+            r1: 0.5,
+            r2: 0.6,
+            w1: 1,
+            w2: -6
+        };
+        let t = 0;
+        let tracePoints = [];
+        const maxTracePoints = 10000;
+        const sliders = {
+            scale: document.getElementById('scaleSlider'),
+            speed: document.getElementById('speedSlider'),
+            r1: document.getElementById('r1Slider'),
+            r2: document.getElementById('r2Slider'),
+            w1: document.getElementById('w1Slider'),
+            w2: document.getElementById('w2Slider')
+        };
+        const valueDisplays = {
+            scale: document.getElementById('scaleValue'),
+            speed: document.getElementById('speedValue'),
+            r1: document.getElementById('r1Value'),
+            r2: document.getElementById('r2Value'),
+            w1: document.getElementById('w1Value'),
+            w2: document.getElementById('w2Value')
+        };
+        Object.entries(sliders).forEach(([key, slider]) => {
+            slider.addEventListener('input', (e) => {
+                params[key] = parseFloat(e.target.value);
+                valueDisplays[key].textContent = params[key].toFixed(2);
+                if (key !== 'scale' && key !== 'speed') {
+                    tracePoints = [];
+                }
+            });
+        });
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            const defaults = {
+                scale: 150,
+                speed: 0.02,
+                r1: 0.5,
+                r2: 0.6,
+                w1: 1,
+                w2: -6
+            };
+            Object.entries(defaults).forEach(([key, value]) => {
+                params[key] = value;
+                sliders[key].value = value;
+                valueDisplays[key].textContent = value.toFixed(2);
+            });
+            tracePoints = [];
+            t = 0;
+        });
+        function getCanvasCenter() {
+            return {
+                x: canvas.width / 2,
+                y: canvas.height / 2
+            };
+        }
+        function drawAxes() {
+            const { x: centerX, y: centerY } = getCanvasCenter();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, centerY);
+            ctx.lineTo(canvas.width, centerY);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(centerX, 0);
+            ctx.lineTo(centerX, canvas.height);
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            const gridSpacing = params.scale;
+            for (let i = -5; i <= 5; i++) {
+                ctx.beginPath();
+                ctx.moveTo(centerX + i * gridSpacing, 0);
+                ctx.lineTo(centerX + i * gridSpacing, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, centerY + i * gridSpacing);
+                ctx.lineTo(canvas.width, centerY + i * gridSpacing);
+                ctx.stroke();
+            }
+        }
+        function calculatePoint(time) {
+            const x = params.r1 * Math.cos(params.w1 * time) + params.r2 * Math.cos(params.w2 * time);
+            const y = params.r1 * Math.sin(params.w1 * time) + params.r2 * Math.sin(params.w2 * time);
+            return { x, y };
+        }
+        function drawPoint(x, y) {
+            const { x: centerX, y: centerY } = getCanvasCenter();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.arc(centerX + x * params.scale, centerY - y * params.scale, 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        function animate() {
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            drawAxes();
+            const point = calculatePoint(t);
+            const { x: centerX, y: centerY } = getCanvasCenter();
+            const screenX = centerX + point.x * params.scale;
+            const screenY = centerY - point.y * params.scale;
+            tracePoints.push({ x: screenX, y: screenY });
+            if (tracePoints.length > maxTracePoints) {
+                tracePoints.shift();
+            }
+            for (let i = 1; i < tracePoints.length; i++) {
+                const opacity = (i / tracePoints.length) * 0.8;
+                ctx.strokeStyle = `rgba(255, 255, 255, ${opacity})`;
+                ctx.lineWidth = 1.5;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(tracePoints[i - 1].x, tracePoints[i - 1].y);
+                ctx.lineTo(tracePoints[i].x, tracePoints[i].y);
+                ctx.stroke();
+            }
+            drawPoint(point.x, point.y);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]);
+            const x1 = params.r1 * Math.cos(params.w1 * t) * params.scale;
+            const y1 = params.r1 * Math.sin(params.w1 * t) * params.scale;
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(centerX + x1, centerY - y1);
+            ctx.stroke();
+            const x2 = params.r2 * Math.cos(params.w2 * t) * params.scale;
+            const y2 = params.r2 * Math.sin(params.w2 * t) * params.scale;
+            ctx.beginPath();
+            ctx.moveTo(centerX + x1, centerY - y1);
+            ctx.lineTo(centerX + x1 + x2, centerY - y1 - y2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            t += params.speed;
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>

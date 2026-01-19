@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { 
+            margin: 0; 
+            background-color: #0a0a0a; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+        }
+        canvas { 
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            border: 1px solid #222;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="mathCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('mathCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const scale = 150; // for adjust zoom level
+
+    let t = 0;
+    let lastX = null;
+    let lastY = null;
+
+    function drawAxes() {
+        ctx.strokeStyle = '#1a1a1a'; 
+        ctx.lineWidth = 1;
+        
+        // X-Axis
+        ctx.beginPath();
+        ctx.moveTo(0, centerY); ctx.lineTo(canvas.width, centerY);
+        ctx.stroke();
+        
+        // Y-Axis
+        ctx.beginPath();
+        ctx.moveTo(centerX, 0); ctx.lineTo(centerX, canvas.height);
+        ctx.stroke();
+    }
+
+    function calculateMath(t) {
+        // the formula original which needs to be mapped into x the real number and y the imaginary
+        // z = R*e^(iw1t) + r*e^(iw2t)
+        
+        let x = 0.5 * Math.cos(t) + 0.6 * Math.cos(-6 * t);// + 0.7*Math.cos(5*t); 
+        let y = 0.5 * Math.sin(t) + 0.6 * Math.sin(-6 * t);// + 0.7*Math.sin(5*t);
+        return { x, y };
+    }
+
+    function animate() {
+        const coords = calculateMath(t);
+        const screenX = centerX + coords.x * scale;
+        const screenY = centerY - coords.y * scale;
+        if (lastX !== null) {
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)'; 
+            ctx.lineWidth = 1.5;
+            ctx.lineJoin = 'round';
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(screenX, screenY);
+            ctx.stroke();
+        }
+        lastX = screenX;
+        lastY = screenY;
+        t += 0.02; // this is for speed control p.s. its not actually speed its how much to skip for each value of t here it means the value of pie ranging from 0 to 2pie. as we are using angular momentum so we use these values(mathematical nuance)
+        requestAnimationFrame(animate);
+    }
+    drawAxes();
+    animate();
+</script>
+</body>
+</html>
